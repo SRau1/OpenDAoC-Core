@@ -8,6 +8,7 @@ using DOL.Events;
 using DOL.GS.Effects;
 using DOL.GS.Keeps;
 using DOL.GS.PacketHandler;
+using DOL.GS.PropertyCalc;
 using DOL.GS.ServerProperties;
 using DOL.GS.SkillHandler;
 using DOL.GS.Styles;
@@ -1734,27 +1735,7 @@ namespace DOL.GS.Spells
 					{
 						// Always add self
 						list.Add(m_caster);
-
-						IControlledBrain npc = m_caster.ControlledBrain;
-
-						if (npc != null)
-						{
-							// Add our first pet
-							GameNPC petBody = npc.Body;
-
-							if (m_caster.IsWithinRadius(petBody, spellRange))
-								list.Add(petBody);
-
-							// Now add any subpets!
-							if (petBody != null && petBody.ControlledNpcList != null)
-							{
-								foreach (IControlledBrain icb in petBody.ControlledNpcList)
-								{
-									if (icb != null && m_caster.IsWithinRadius(icb.Body, spellRange))
-										list.Add(icb.Body);
-								}
-							}
-						}
+						AddControlledNPCsForOwner(m_caster, list, spellRange);
 					}
 					else if (m_caster is GameNPC npcCaster && npcCaster.Brain is ControlledMobBrain casterBrain)
 					{
@@ -1790,26 +1771,7 @@ namespace DOL.GS.Spells
 						if (m_caster is GamePlayer)
 						{
 							list.Add(m_caster);
-							IControlledBrain npc = m_caster.ControlledBrain;
-
-							if (npc != null)
-							{
-								//Add our first pet
-								GameNPC petBody2 = npc.Body;
-
-								if (m_caster.IsWithinRadius(petBody2, spellRange))
-									list.Add(petBody2);
-
-								//Now lets add any subpets!
-								if (petBody2 != null && petBody2.ControlledNpcList != null)
-								{
-									foreach (IControlledBrain icb in petBody2.ControlledNpcList)
-									{
-										if (icb != null && m_caster.IsWithinRadius(icb.Body, spellRange))
-											list.Add(icb.Body);
-									}
-								}
-							}
+							AddControlledNPCsForOwner(m_caster, list, spellRange);
 						}
 						else if (m_caster is GameNPC && (m_caster as GameNPC).Brain is ControlledMobBrain casterBrain)
 						{
@@ -1839,31 +1801,10 @@ namespace DOL.GS.Spells
 					{
 						foreach (GameLiving living in group.GetMembersInTheGroup())
 						{
-							// only players in range
-							if (m_caster.IsWithinRadius(living, spellRange))
-							{
+							AddControlledNPCsForOwner(living, list, spellRange);
+
+							if (m_caster == living || m_caster.IsWithinRadius(living, spellRange))
 								list.Add(living);
-								IControlledBrain npc = living.ControlledBrain;
-
-								if (npc != null)
-								{
-									//Add our first pet
-									GameNPC petBody2 = npc.Body;
-
-									if (m_caster.IsWithinRadius(petBody2, spellRange))
-										list.Add(petBody2);
-
-									//Now lets add any subpets!
-									if (petBody2 != null && petBody2.ControlledNpcList != null)
-									{
-										foreach (IControlledBrain icb in petBody2.ControlledNpcList)
-										{
-											if (icb != null && m_caster.IsWithinRadius(icb.Body, spellRange))
-												list.Add(icb.Body);
-										}
-									}
-								}
-							}
 						}
 					}
 
@@ -1956,26 +1897,28 @@ namespace DOL.GS.Spells
 
 			foreach (GameLiving living in groupMembers)
 			{
-				IControlledBrain controlledBrain = living.ControlledBrain;
-				IControlledBrain[] subControlledBrains = controlledBrain?.Body.ControlledNpcList;
-
-				if (subControlledBrains != null)
-				{
-					foreach (IControlledBrain subControlledBrain in subControlledBrains.Where(x => x != null && Caster.IsWithinRadius(x.Body, Spell.CalculateEffectiveRange(Caster))))
-						livingsInRange.Add(subControlledBrain.Body);
-				}
-
-				if (controlledBrain != null)
-				{
-					if (Caster.IsWithinRadius(controlledBrain.Body, Spell.CalculateEffectiveRange(Caster)))
-						livingsInRange.Add(controlledBrain.Body);
-				}
+				AddControlledNPCsForOwner(living, livingsInRange, Spell.CalculateEffectiveRange(Caster));
 
 				if (Caster == living || Caster.IsWithinRadius(living, Spell.CalculateEffectiveRange(Caster)))
 					livingsInRange.Add(living);
 			}
 
 			return livingsInRange;
+		}
+
+		protected void AddControlledNPCsForOwner(GameLiving owner, List<GameLiving> list, int spellRange)
+		{
+			foreach (GameNPC npc in Caster.GetNPCsInRadius((ushort) spellRange))
+			{
+				if (npc.Brain is BomberBrain)
+					continue;
+
+				if (!owner.IsControlledNPC(npc))
+					continue;
+
+				if (!list.Contains(npc))
+					list.Add(npc);
+			}
 		}
 
 		/// <summary>
@@ -2884,10 +2827,22 @@ namespace DOL.GS.Spells
 				case GlobalSpellsLines.Nightshade:
 				{
 					// Mob spells are modified by acuity stats.
-					// Nightshade spells aren't tied to any trainable specialization and thus require a fixed variance.
+					// Nightshade baseline spells aren't tied to any trainable specialization and thus require a fixed variance.
 					// Lower bound is similar to what the variance calculation would return if we used 26 for the specialization and 50 for the target level.
-					max = 1.0;
-					min = 0.6;
+					// However, if this is the Nightshade Magic spec line, use spec-based variance instead.
+					if (m_spellLine.Spec == Specs.Nightshade_Magic)
+					{
+						// Use spec-based variance for Nightshade Magic specialization
+						max = 1.0;
+						if (m_caster is NecromancerPet necromancerPet && necromancerPet.Brain is IControlledBrain brain)
+							casterToUse = brain.GetPlayerOwner();
+						min = CalculateLowerVarianceBound(casterToUse.GetModifiedSpecLevel(m_spellLine.Spec), target.Level);
+					}
+					else
+					{
+						max = 1.0;
+						min = 0.6;
+					}
 					break;
 				}
 				case GlobalSpellsLines.Item_Effects:
@@ -2998,7 +2953,13 @@ namespace DOL.GS.Spells
 						// 1.62 made them benefit from Augmented Acuity, but `StatCalculator` doesn't add it to strength to prevent melee damage from increasing too.
 						// So we have to do it here.
 						// It's also unclear if both Augmented Strength and Augmented Acuity should contribute, but this is currently the case.
-						stat = playerCaster.GetModified(eProperty.Strength) + playerCaster.AbilityBonus[eProperty.Acuity];
+						// Acuity buffs are excluded from Nightshade Dexterity (see StatCalculator), so add the buff to spell damage here, equivalent to a Strength buff.
+						stat = playerCaster.GetModified(eProperty.Strength) + playerCaster.AbilityBonus[eProperty.Acuity] + StatCalculator.GetNightshadeAcuityBuffContribution(playerCaster);
+						
+						// If this is the Nightshade Magic spec line, use spec level for damage scaling
+						if (m_spellLine.Spec == Specs.Nightshade_Magic)
+							spec = playerCaster.GetModifiedSpecLevel(m_spellLine.Spec);
+						
 						break;
 					}
 					default:

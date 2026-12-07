@@ -1,0 +1,12 @@
+-- =====================================================
+-- DEPRECATED — do not run
+-- =====================================================
+-- Blind delta migrations corrupt creation bonuses when re-run or partially applied.
+-- Use stat_rebalance_migration.sql instead (recompute from preserved creation budget).
+--
+-- Baseline: dump-opendaoc-202606201343.sql (post bard_secondary, pre-rebalance)
+-- Regenerate:
+--   python scripts/analyze_character_stats.py generate-sql db-dumps/dump-opendaoc-202606201343.sql --bard-secondary-applied -o stat_rebalance_migration.sql
+--
+-- This file covered: Nightshade (49) DEX/QUI/STR -> DEX/STR/QUI
+-- =====================================================

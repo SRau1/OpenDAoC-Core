@@ -48,7 +48,9 @@ namespace DOL.GS.PropertyCalc
             int flatItemBonusCap = player.Level / 2 + 1;
             int poolItemBonusCap = player.Level / 2 + Math.Min(player.ItemBonus[eProperty.PowerPoolCapBonus], player.Level);
 
-            int manaBase = player.CalculateMaxMana(player.Level, player.GetModified((eProperty) manaStat));
+            // Nightshades have acuity buffs excluded from their Dexterity (mana stat), so add the buff contribution here to preserve the power pool benefit.
+            int manaStatValue = player.GetModified((eProperty) manaStat) + StatCalculator.GetNightshadeAcuityBuffContribution(player);
+            int manaBase = player.CalculateMaxMana(player.Level, manaStatValue);
             int flatItemBonus = Math.Min(flatItemBonusCap, living.ItemBonus[property]); // Pre-ToA flat bonus.
             int poolItemBonus = Math.Min(poolItemBonusCap, living.ItemBonus[eProperty.PowerPool]); // ToA bonus.
             int flatAbilityBonus = living.AbilityBonus[property]; // New Ethereal Bond.

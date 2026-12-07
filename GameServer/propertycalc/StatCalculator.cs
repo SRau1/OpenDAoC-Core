@@ -90,7 +90,10 @@ namespace DOL.GS.PropertyCalc
             {
                 if (property == (eProperty) player.CharacterClass.ManaStat)
                 {
-                    if (player.CharacterClass.ClassType == eClassType.ListCaster || player.CharacterClass.ClassType == eClassType.Hybrid)
+                    // Nightshade is excluded so acuity buffs don't inflate Dexterity (which would boost cast speed, melee damage, and defenses).
+                    // The buff is instead routed to power pool and spell damage in MaxManaCalculator and SpellHandler.
+                    if ((player.CharacterClass.ClassType == eClassType.ListCaster || player.CharacterClass.ClassType == eClassType.Hybrid)
+                        && (eCharacterClass) player.CharacterClass.ID != eCharacterClass.Nightshade)
                         specBuffBonus += player.BaseBuffBonusCategory[eProperty.Acuity];
                 }
             }
@@ -183,6 +186,17 @@ namespace DOL.GS.PropertyCalc
         public static int GetMythicalItemBonusCapIncreaseCap(GameLiving living)
         {
             return living == null ? 0 : 52;
+        }
+
+        // Nightshades exclude acuity buffs from their Dexterity (mana stat) so the buff doesn't increase cast speed, melee damage, or defenses.
+        // This returns the capped buff amount so it can instead be applied to power pool and spell damage, equivalent to buffing Strength and Dexterity.
+        public static int GetNightshadeAcuityBuffContribution(GamePlayer player)
+        {
+            if (player == null || (eCharacterClass) player.CharacterClass.ID != eCharacterClass.Nightshade)
+                return 0;
+
+            int specBuffBonusCap = (int) (player.Level * 1.5 * 1.25);
+            return Math.Min(player.BaseBuffBonusCategory[eProperty.Acuity], specBuffBonusCap);
         }
 
         public static bool IsClassAffectedByAcuityAbility(ICharacterClass characterClass)
