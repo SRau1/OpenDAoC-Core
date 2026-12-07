@@ -1,0 +1,23 @@
+-- =====================================================
+-- DEPRECATED — do not run (use stat_rebalance_migration.sql)
+-- =====================================================
+-- Blind delta migrations corrupt creation bonuses when re-run or partially applied.
+-- Bard rebalance is included in stat_rebalance_migration.sql via recompute:
+--   new_stat = race_base + auto_gains(CHR/CON/DEX) + preserved_creation_bonus
+--
+-- BASELINE (1343 — use this):
+--   dump-opendaoc-202606201343.sql = post bard_secondary_stat_migration.sql
+--   Bard secondary auto gains are already on STR in the DB.
+--   Decode bards with --bard-secondary-applied when generating SQL.
+--   Do NOT use the EMP alternate block below; run stat_rebalance_migration.sql only.
+--
+-- Example Grorken (L50 Celt): +10 CHR, +15 DEX creation -> CHR=115 CON=83 DEX=90 STR=60
+--
+-- PRE-1343 BASELINE ONLY (e.g. dump-opendaoc-202606201147.sql):
+--   1. Run bard_secondary_stat_migration.sql first (EMP secondary -> STR)
+--   2. Then generate/run stat_rebalance_migration.sql with --bard-secondary-applied
+--   Do NOT use the blind delta blocks that were here previously.
+--
+-- Regenerate migration SQL:
+--   python scripts/analyze_character_stats.py generate-sql db-dumps/dump-opendaoc-202606201343.sql --bard-secondary-applied -o stat_rebalance_migration.sql
+-- =====================================================

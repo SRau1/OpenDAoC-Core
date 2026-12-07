@@ -1,0 +1,38 @@
+﻿Characters in dump: 46
+Migration-relevant (level > 5): 31
+Invalid creation decode on OLD line: 0
+Skipped (level <= 5): 2
+
+Name               Class         Lv Old            Cost   OK  Creation
+------------------------------------------------------------------------------------------
+Pbtfan             Theurgist     22 INT/DEX/QUI      30  yes  +15 DEX, +10 INT -> NEW STR=45 CON=51 DEX=84 PIE=60 EMP=60 CHR=60
+Rhiligord          Cleric        16 PIE/CON/STR      30  yes  +15 DEX, +10 PIE -> NEW STR=60 CON=66 DEX=79 PIE=81 EMP=60 CHR=60
+Ybuma              Cleric        22 PIE/CON/STR      30  yes  +15 DEX, +10 PIE -> NEW STR=70 CON=79 DEX=71 PIE=87 EMP=60 CHR=60
+Tharadus           Wizard        41 INT/DEX/QUI      30  yes  +10 DEX, +15 INT -> NEW STR=45 CON=57 DEX=88 PIE=60 EMP=60 CHR=60
+Sharysh            Sorcerer      13 INT/DEX/QUI      30  yes  +15 DEX, +10 INT -> NEW STR=50 CON=53 DEX=99 PIE=60 EMP=60 CHR=60
+Friartuck          Friar         18 PIE/CON/STR      30  yes  +10 CON, +10 DEX, +10 PIE -> NEW STR=60 CON=75 DEX=77 PIE=83 EMP=60 CHR=60
+Nerraw             Friar         19 PIE/CON/STR      30  yes  +10 CON, +10 DEX, +10 PIE -> NEW STR=60 CON=75 DEX=77 PIE=84 EMP=60 CHR=60
+Gwiradan           Mercenary     18 STR/DEX/CON      30  yes  +10 STR, +10 CON, +10 DEX -> NEW STR=83 CON=77 DEX=75 PIE=60 EMP=60 CHR=60
+Arahar             Necromancer   20 INT/DEX/QUI      30  yes  +15 DEX, +10 INT -> NEW STR=50 CON=65 DEX=93 PIE=60 EMP=60 CHR=60
+Poweryouup         Necromancer    9 INT/DEX/QUI      30  yes  +15 DEX, +10 INT -> NEW STR=50 CON=62 DEX=87 PIE=60 EMP=60 CHR=60
+Cabbydots          Cabalist      10 INT/DEX/QUI      30  yes  +15 DEX, +10 INT -> NEW STR=50 CON=62 DEX=88 PIE=60 EMP=60 CHR=60
+Helloshe           Cabalist      42 INT/DEX/QUI      30  yes  +15 DEX, +10 INT -> NEW STR=50 CON=73 DEX=104 PIE=60 EMP=60 CHR=60
+Tagnus             Thane         41 STR/PIE/CON      30  yes  +10 STR, +10 CON, +10 PIE -> NEW STR=88 CON=102 DEX=50 PIE=106 EMP=60 CHR=60
+Thorbrairsteug     Healer        26 PIE/CON/STR      30  yes  +15 DEX, +10 PIE -> NEW STR=60 CON=91 DEX=72 PIE=91 EMP=60 CHR=60
+Fiaven             Spiritmaster   7 PIE/DEX/QUI      30  yes  +15 DEX, +10 PIE -> NEW STR=50 CON=51 DEX=86 PIE=72 EMP=60 CHR=60
+Tolrae             Shaman        41 PIE/CON/STR      30  yes  +15 DEX, +10 PIE -> NEW STR=50 CON=68 DEX=97 PIE=106 EMP=60 CHR=60
+Gringbold          Runemaster    18 PIE/DEX/QUI      30  yes  +15 DEX, +10 PIE -> NEW STR=50 CON=55 DEX=92 PIE=83 EMP=60 CHR=60
+Gringdancer        Bonedancer    15 PIE/DEX/QUI      30  yes  +15 DEX, +10 PIE -> NEW STR=50 CON=54 DEX=90 PIE=80 EMP=60 CHR=60
+Mumond             Berserker     26 STR/DEX/CON      30  yes  +10 STR, +10 CON, +10 DEX -> NEW STR=101 CON=91 DEX=67 PIE=60 EMP=60 CHR=60
+Alklavav           Savage        13 DEX/QUI/STR      30  yes  +10 STR, +10 CON, +10 DEX -> NEW STR=73 CON=55 DEX=79 PIE=60 EMP=60 CHR=60
+Breli              Eldritch      37 INT/DEX/QUI      30  yes  +15 DEX, +10 INT -> NEW STR=40 CON=51 DEX=111 PIE=60 EMP=60 CHR=60
+Anelatt            Enchanter     50 INT/DEX/QUI      30  yes  +15 DEX, +10 INT -> NEW STR=40 CON=55 DEX=118 PIE=60 EMP=60 CHR=60
+Chanoose           Enchanter     28 INT/DEX/QUI      30  yes  +15 DEX, +10 INT -> NEW STR=40 CON=48 DEX=107 PIE=60 EMP=60 CHR=60
+Ernevlaath         Mentalist     50 INT/DEX/QUI      30  yes  +15 DEX, +10 INT -> NEW STR=40 CON=55 DEX=113 PIE=60 EMP=60 CHR=60
+Felfise            Druid         48 EMP/CON/STR      30  yes  +15 DEX, +10 EMP -> NEW STR=90 CON=82 DEX=70 PIE=60 EMP=123 CHR=60
+Grorkan            Druid         50 EMP/CON/STR      30  yes  +15 DEX, +10 EMP -> NEW STR=90 CON=83 DEX=70 PIE=60 EMP=125 CHR=60
+Grorken            Bard          50 CHR/EMP/CON      30  yes  +15 DEX, +10 CHR -> NEW STR=60 CON=83 DEX=90 PIE=60 EMP=60 CHR=115
+Ingigil            Bard          10 CHR/EMP/CON      30  yes  +10 STR, +10 CON, +10 CHR -> NEW STR=100 CON=73 DEX=42 PIE=60 EMP=70 CHR=75
+Enegaem            Nightshade    21 DEX/QUI/STR      30  yes  +10 STR, +15 DEX -> NEW STR=58 CON=40 DEX=111 PIE=60 EMP=60 CHR=60
+Lvavly             Animist       50 INT/CON/DEX      30  yes  +15 DEX, +10 INT -> NEW STR=70 CON=75 DEX=93 PIE=60 EMP=60 CHR=60
+Nalvava            Animist       23 INT/CON/DEX      30  yes  +15 DEX, +10 INT -> NEW STR=70 CON=66 DEX=79 PIE=60 EMP=60 CHR=60

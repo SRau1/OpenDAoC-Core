@@ -12,7 +12,7 @@ namespace DOL.GS.PlayerClass
             m_specializationMultiplier = 14;
             m_primaryStat = eStat.INT;
             m_secondaryStat = eStat.DEX;
-            m_tertiaryStat = eStat.QUI;
+            m_tertiaryStat = eStat.CON;
             m_manaStat = eStat.INT;
         }
 

@@ -31,8 +31,8 @@ namespace DOL.GS.PlayerClass
 			m_profession = "PlayerClass.Profession.DefendersofAlbion";
 			m_specializationMultiplier = 20;
 			m_primaryStat = eStat.PIE;
-			m_secondaryStat = eStat.CON;
-			m_tertiaryStat = eStat.STR;
+			m_secondaryStat = eStat.DEX;
+			m_tertiaryStat = eStat.CON;
 			m_manaStat = eStat.PIE;
 			m_wsbase = 380;
 			m_baseHP = 720;

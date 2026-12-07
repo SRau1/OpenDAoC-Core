@@ -34,8 +34,8 @@ namespace DOL.GS.PlayerClass
 
 			m_profession = "PlayerClass.Profession.PathofAffinity";
 			m_primaryStat = eStat.INT;
-			m_secondaryStat = eStat.CON;
-			m_tertiaryStat = eStat.DEX;
+			m_secondaryStat = eStat.DEX;
+			m_tertiaryStat = eStat.CON;
 		}
 
 		public override eClassType ClassType

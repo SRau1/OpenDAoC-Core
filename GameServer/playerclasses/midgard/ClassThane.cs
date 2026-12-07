@@ -29,8 +29,8 @@ namespace DOL.GS.PlayerClass
 		{
 			m_profession = "PlayerClass.Profession.HouseofThor";
 			m_specializationMultiplier = 22;
-			m_primaryStat = eStat.STR;
-			m_secondaryStat = eStat.PIE;
+			m_primaryStat = eStat.PIE;
+			m_secondaryStat = eStat.STR;
 			m_tertiaryStat = eStat.CON;
 			m_manaStat = eStat.PIE;
 			//changed to increase in damage table

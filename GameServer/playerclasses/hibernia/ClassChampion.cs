@@ -31,7 +31,7 @@ namespace DOL.GS.PlayerClass
 			m_specializationMultiplier = 22;
 			m_primaryStat = eStat.STR;
 			m_secondaryStat = eStat.INT;
-			m_tertiaryStat = eStat.DEX;
+			m_tertiaryStat = eStat.CON;
 			m_manaStat = eStat.INT; //TODO: not sure
 			m_wsbase = 380;
 			m_baseHP = 760;

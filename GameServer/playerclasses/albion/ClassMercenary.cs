@@ -32,8 +32,8 @@ namespace DOL.GS.PlayerClass
 			m_profession = "PlayerClass.Profession.GuildofShadows";
 			m_specializationMultiplier = 20;
 			m_primaryStat = eStat.STR;
-			m_secondaryStat = eStat.DEX;
-			m_tertiaryStat = eStat.CON;
+			m_secondaryStat = eStat.CON;
+			m_tertiaryStat = eStat.DEX;
 			m_baseHP = 880;
 		}
 
