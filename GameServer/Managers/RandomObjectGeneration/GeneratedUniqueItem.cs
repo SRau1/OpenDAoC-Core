@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections;
 using System.Collections.Generic;
 using DOL.Database;
@@ -37,6 +37,12 @@ namespace DOL.GS
 
         private eCharacterClass charClass = eCharacterClass.Unknown;
 
+        /// <summary>
+        /// When set, group autosplit will try to give this ROG to the player with this name (the person the item was generated for).
+        /// Not persisted; used only for loot distribution.
+        /// </summary>
+        public string PreferredLooterName { get; set; }
+
         private static Dictionary<int,Spell> ProcSpells = new Dictionary<int,Spell>();
 
         protected static Dictionary<eProperty, string> hPropertyToMagicPrefix = new Dictionary<eProperty, string>();
@@ -59,6 +65,17 @@ namespace DOL.GS
             : this(realm, charClass, level, GenerateObjectType(realm, charClass, level), minUtility)
         {
 
+        }
+
+        /// <summary>
+        /// Creates a ROG item for monster loot, optionally biased toward equipment slots the player needs (empty and no matching item in inv/vault).
+        /// </summary>
+        public static GeneratedUniqueItem CreateForMobLoot(eRealm realm, eCharacterClass charClass, byte level, int minUtility, IReadOnlyList<eInventorySlot> preferredSlots)
+        {
+            bool canDualWield = ScriptMgr.FindCharacterClass((int)charClass)?.CanUseLefthandedWeapon ?? false;
+            eObjectType type = GenerateObjectType(realm, charClass, level, preferredSlots);
+            eInventorySlot slot = GenerateItemType(type, preferredSlots, canDualWield);
+            return new GeneratedUniqueItem(realm, charClass, level, type, slot, minUtility);
         }
 
         public GeneratedUniqueItem(eRealm realm, eCharacterClass charClass, byte level, eObjectType type, int minUtility = 15)
@@ -5143,7 +5160,12 @@ namespace DOL.GS
 
         private static eObjectType GenerateObjectType(eRealm realm, eCharacterClass charClass, byte level)
         {
-            eGenerateType type = GetObjectTypeByWeight(level);
+            return GenerateObjectType(realm, charClass, level, null);
+        }
+
+        private static eObjectType GenerateObjectType(eRealm realm, eCharacterClass charClass, byte level, IReadOnlyList<eInventorySlot> preferredSlots)
+        {
+            eGenerateType type = GetObjectTypeByWeight(level, preferredSlots);
 
             switch ((eRealm)realm)
             {
@@ -5164,7 +5186,7 @@ namespace DOL.GS
                         switch (type)
                         {
                             case eGenerateType.Armor: return GetAlbionArmorType(charClass, level);//AlbionArmor[Util.Random(0, maxArmor)];
-                            case eGenerateType.Weapon: return GetAlbionWeapon(charClass);//AlbionWeapons[Util.Random(0, maxWeapon)];
+                            case eGenerateType.Weapon: return GenerateWeaponTypeForSlots(realm, charClass, preferredSlots);//AlbionWeapons[Util.Random(0, maxWeapon)];
                             case eGenerateType.Magical: return eObjectType.Magical;
                         }
                         break;
@@ -5185,7 +5207,7 @@ namespace DOL.GS
                         switch (type)
                         {
                             case eGenerateType.Armor: return GetMidgardArmorType(charClass, level); //MidgardArmor[Util.Random(0, maxArmor)];
-                            case eGenerateType.Weapon: return GetMidgardWeapon(charClass); //MidgardWeapons[Util.Random(0, maxWeapon)];
+                            case eGenerateType.Weapon: return GenerateWeaponTypeForSlots(realm, charClass, preferredSlots); //MidgardWeapons[Util.Random(0, maxWeapon)];
                             case eGenerateType.Magical: return eObjectType.Magical;
                         }
                         break;
@@ -5206,7 +5228,7 @@ namespace DOL.GS
                         switch (type)
                         {
                             case eGenerateType.Armor: return GetHiberniaArmorType(charClass, level);//HiberniaArmor[Util.Random(0, maxArmor)];
-                            case eGenerateType.Weapon: return GetHiberniaWeapon(charClass);//HiberniaWeapons[Util.Random(0, maxWeapon)];
+                            case eGenerateType.Weapon: return GenerateWeaponTypeForSlots(realm, charClass, preferredSlots);//HiberniaWeapons[Util.Random(0, maxWeapon)];
                             case eGenerateType.Magical: return eObjectType.Magical;
                         }
                         break;
@@ -5217,21 +5239,62 @@ namespace DOL.GS
 
         private static eGenerateType GetObjectTypeByWeight(byte level)
         {
+            return GetObjectTypeByWeight(level, null);
+        }
+
+        private static bool IsArmorSlot(int slotId)
+        {
+            return slotId is 21 or 22 or 23 or 25 or 27 or 28; // HeadArmor, HandsArmor, FeetArmor, TorsoArmor, LegsArmor, ArmsArmor
+        }
+
+        private static bool IsMagicalSlot(int slotId)
+        {
+            return slotId is 24 or 26 or 29 or 32 or 33 or 34 or 35 or 36 or 37; // Jewelry, Cloak, Neck, Waist, Bracers, Rings, Mythical
+        }
+
+        private static bool IsWeaponSlot(int slotId)
+        {
+            return slotId is 10 or 11 or 12 or 13; // RightHand, LeftHand, TwoHand, DistanceWeapon
+        }
+
+        private static bool PreferredContains(IReadOnlyList<eInventorySlot> preferredSlots, int slotId)
+        {
+            if (preferredSlots == null)
+                return false;
+            foreach (eInventorySlot s in preferredSlots)
+                if ((int)s == slotId)
+                    return true;
+            return false;
+        }
+
+        private static eGenerateType GetObjectTypeByWeight(byte level, IReadOnlyList<eInventorySlot> preferredSlots)
+        {
             List<eGenerateType> genTypes = new List<eGenerateType>();
+
+            bool hasPreferredArmor = false;
+            bool hasPreferredMagical = false;
+            bool hasPreferredWeapon = false;
+            if (preferredSlots != null && preferredSlots.Count > 0)
+            {
+                foreach (eInventorySlot slot in preferredSlots)
+                {
+                    int id = (int)slot;
+                    if (IsArmorSlot(id)) hasPreferredArmor = true;
+                    else if (IsMagicalSlot(id)) hasPreferredMagical = true;
+                    else if (IsWeaponSlot(id)) hasPreferredWeapon = true;
+                }
+            }
 
             //weighted so that early levels get many more weapons/armor
             if (level < 5)
             {
                 if (Util.Chance(45))
                     return eGenerateType.Weapon;
-                //else if (Util.Chance(15))
-                  //  return eGenerateType.Magical;
                 else return eGenerateType.Armor;
             }
             else if (level < 10)
             {
                 if (Util.Chance(ArmorWeight)) { genTypes.Add(eGenerateType.Armor); }
-                //if (Util.Chance(ROG_MAGICAL_CHANCE)) { genTypes.Add(eGenerateType.Magical); }
                 if (Util.Chance(WeaponWeight)) { genTypes.Add(eGenerateType.Weapon); }
             }
             else
@@ -5240,6 +5303,11 @@ namespace DOL.GS
                 if (Util.Chance(JewelryWeight)) { genTypes.Add(eGenerateType.Magical); }
                 if (Util.Chance(WeaponWeight + Util.Random(WeaponWeight)/2) ) { genTypes.Add(eGenerateType.Weapon); }
             }
+
+            // Bias toward categories where player has empty equipment slots with no matching item
+            if (hasPreferredArmor) { genTypes.Add(eGenerateType.Armor); genTypes.Add(eGenerateType.Armor); }
+            if (hasPreferredMagical) { genTypes.Add(eGenerateType.Magical); genTypes.Add(eGenerateType.Magical); }
+            if (hasPreferredWeapon) { genTypes.Add(eGenerateType.Weapon); genTypes.Add(eGenerateType.Weapon); }
 
             //if none of the object types were added, default to armor
             if (genTypes.Count < 1)
@@ -5253,28 +5321,112 @@ namespace DOL.GS
             return genTypes[Util.Random(genTypes.Count - 1)];
         }
 
-        public static eObjectType GetAlbionWeapon(eCharacterClass charClass)
+        /// <summary>
+        /// Picks a weapon object type for the class, biased toward types that fit a needed weapon slot
+        /// (e.g. an empty ranged slot yields a ranged weapon instead of a random one-hander).
+        /// </summary>
+        private static eObjectType GenerateWeaponTypeForSlots(eRealm realm, eCharacterClass charClass, IReadOnlyList<eInventorySlot> preferredSlots)
+        {
+            List<eObjectType> weaponTypes = realm switch
+            {
+                eRealm.Albion   => GetAlbionWeaponTypesList(charClass),
+                eRealm.Midgard  => GetMidgardWeaponTypesList(charClass),
+                eRealm.Hibernia => GetHiberniaWeaponTypesList(charClass),
+                _ => new List<eObjectType>()
+            };
+
+            // If a specific weapon slot is needed (e.g. ranged), only keep types that fit it.
+            var preferredWeaponSlots = new HashSet<int>();
+            if (preferredSlots != null)
+                foreach (eInventorySlot s in preferredSlots)
+                    if (IsWeaponSlot((int)s)) preferredWeaponSlots.Add((int)s);
+
+            if (preferredWeaponSlots.Count > 0)
+            {
+                var filtered = new List<eObjectType>();
+                foreach (eObjectType t in weaponTypes)
+                    foreach (int slotId in GetSlotsForWeaponType(t))
+                        if (preferredWeaponSlots.Contains(slotId)) { filtered.Add(t); break; }
+                if (filtered.Count > 0) weaponTypes = filtered;
+            }
+
+            if (weaponTypes.Count == 0) return eObjectType.GenericItem;
+            return weaponTypes[Util.Random(0, weaponTypes.Count - 1)];
+        }
+
+        /// <summary>
+        /// Returns the equipment slot ID(s) that a weapon type can go in (10=RightHand, 11=LeftHand, 12=TwoHand, 13=Ranged).
+        /// Used to determine which weapon slots a character class can actually use.
+        /// </summary>
+        public static int[] GetSlotsForWeaponType(eObjectType type)
+        {
+            switch (type)
+            {
+                case eObjectType.HandToHand:
+                case eObjectType.Piercing:
+                case eObjectType.Blades:
+                case eObjectType.Blunt:
+                case eObjectType.SlashingWeapon:
+                case eObjectType.CrushingWeapon:
+                case eObjectType.ThrustWeapon:
+                case eObjectType.FistWraps:
+                case eObjectType.Flexible:
+                    return new[] { Slot.RIGHTHAND };
+                case eObjectType.Sword:
+                case eObjectType.Axe:
+                case eObjectType.Hammer:
+                    return new[] { Slot.RIGHTHAND, Slot.TWOHAND };
+                case eObjectType.LeftAxe:
+                case eObjectType.Shield:
+                    return new[] { Slot.LEFTHAND };
+                case eObjectType.LargeWeapons:
+                case eObjectType.CelticSpear:
+                case eObjectType.PolearmWeapon:
+                case eObjectType.Spear:
+                case eObjectType.Staff:
+                case eObjectType.Scythe:
+                case eObjectType.TwoHandedWeapon:
+                case eObjectType.MaulerStaff:
+                    return new[] { Slot.TWOHAND };
+                case eObjectType.CompositeBow:
+                case eObjectType.Fired:
+                case eObjectType.Longbow:
+                case eObjectType.RecurvedBow:
+                case eObjectType.Crossbow:
+                case eObjectType.Instrument:
+                    return new[] { Slot.RANGED };
+                default:
+                    return Array.Empty<int>();
+            }
+        }
+
+        /// <summary>
+        /// Returns the set of weapon slot IDs (10, 11, 12, 13) that the character class can equip items to.
+        /// E.g. Wizard (staff only) can only use TwoHand (12); right/left/ranged are excluded.
+        /// </summary>
+        public static HashSet<int> GetEquippableWeaponSlotsForClass(eRealm realm, eCharacterClass charClass)
+        {
+            List<eObjectType> typesList = realm switch
+            {
+                eRealm.Albion => GetAlbionWeaponTypesList(charClass),
+                eRealm.Midgard => GetMidgardWeaponTypesList(charClass),
+                eRealm.Hibernia => GetHiberniaWeaponTypesList(charClass),
+                _ => new List<eObjectType>()
+            };
+            var slots = new HashSet<int>();
+            foreach (eObjectType t in typesList)
+            {
+                foreach (int slotId in GetSlotsForWeaponType(t))
+                    slots.Add(slotId);
+            }
+            return slots;
+        }
+
+        private static List<eObjectType> GetAlbionWeaponTypesList(eCharacterClass charClass)
         {
             List<eObjectType> weaponTypes = new List<eObjectType>();
-            /*
-			 * Albion Weapons
-			eObjectType.ThrustWeapon,
-			eObjectType.CrushingWeapon,
-			eObjectType.SlashingWeapon, 
-			eObjectType.Shield,
-			eObjectType.Staff,//
-			eObjectType.TwoHandedWeapon,
-			eObjectType.Longbow,//
-			eObjectType.Flexible,//
-			eObjectType.PolearmWeapon,
-			eObjectType.FistWraps, //Maulers//
-			eObjectType.MaulerStaff,//Maulers//
-			eObjectType.Instrument,//
-			eObjectType.Crossbow,
-			*/
             switch (charClass)
             {
-                //staff classes
                 case eCharacterClass.Cabalist:
                 case eCharacterClass.Necromancer:
                 case eCharacterClass.Sorcerer:
@@ -5351,7 +5503,7 @@ namespace DOL.GS
                     weaponTypes.Add(eObjectType.Shield);
                     break;
                 case eCharacterClass.Mercenary:
-                    weaponTypes.Add(eObjectType.Fired); //shortbow
+                    weaponTypes.Add(eObjectType.Fired);
                     weaponTypes.Add(eObjectType.SlashingWeapon);
                     weaponTypes.Add(eObjectType.ThrustWeapon);
                     weaponTypes.Add(eObjectType.CrushingWeapon);
@@ -5366,32 +5518,24 @@ namespace DOL.GS
                     weaponTypes.Add(eObjectType.Shield);
                     break;
                 default:
-                    return eObjectType.Staff;
+                    weaponTypes.Add(eObjectType.Staff);
+                    break;
             }
 
-            //this list nonsense is kind of weird but we need to duplicate the 
-            //items in the list to avoid apparent mid-number bias for random number gen
+            return weaponTypes;
+        }
 
-            //clone existing list
+        public static eObjectType GetAlbionWeapon(eCharacterClass charClass)
+        {
+            List<eObjectType> weaponTypes = GetAlbionWeaponTypesList(charClass);
             List<eObjectType> outputList = new List<eObjectType>(weaponTypes);
-
-            //add duplicate values
             foreach (eObjectType type in weaponTypes)
-            {
                 outputList.Add(type);
-            }
-
-            //get our random value from the list
-            int randomGrab = Util.Random(0, outputList.Count - 1);
-
-            //return a random type from our list of valid weapons
-            return outputList[randomGrab];
-
+            return outputList[Util.Random(0, outputList.Count - 1)];
         }
 
         public static eObjectType GetAlbionArmorType(eCharacterClass charClass, byte level)
         {
-
             switch (charClass)
             {
                 //staff classes
@@ -5484,24 +5628,9 @@ namespace DOL.GS
             }
         }
 
-        public static eObjectType GetMidgardWeapon(eCharacterClass charClass)
+        private static List<eObjectType> GetMidgardWeaponTypesList(eCharacterClass charClass)
         {
-
             List<eObjectType> weaponTypes = new List<eObjectType>();
-            /*
-			 * Midgard Weapons
-			eObjectType.Sword,
-			eObjectType.Hammer,
-			eObjectType.Axe,
-			eObjectType.Shield,
-			eObjectType.Staff,
-			eObjectType.Spear,
-			eObjectType.CompositeBow,
-			eObjectType.LeftAxe,
-			eObjectType.HandToHand,
-			eObjectType.FistWraps,//Maulers
-			eObjectType.MaulerStaff,//Maulers
-			*/
             switch (charClass)
             {
                 //staff classes
@@ -5582,28 +5711,19 @@ namespace DOL.GS
                     weaponTypes.Add(eObjectType.Shield);
                     break;
                 default:
-                    return eObjectType.Staff;
+                    weaponTypes.Add(eObjectType.Staff);
+                    break;
             }
+            return weaponTypes;
+        }
 
-            //this list nonsense is kind of weird but we need to duplicate the 
-            //items in the list to avoid apparent mid-number bias for random number gen
-
-            //clone existing list
+        public static eObjectType GetMidgardWeapon(eCharacterClass charClass)
+        {
+            List<eObjectType> weaponTypes = GetMidgardWeaponTypesList(charClass);
             List<eObjectType> outputList = new List<eObjectType>(weaponTypes);
-
-            //add duplicate values
             foreach (eObjectType type in weaponTypes)
-            {
                 outputList.Add(type);
-            }
-
-            //get our random value from the list
-            int randomGrab = Util.Random(0, outputList.Count - 1);
-
-
-            //return a random type from our list of valid weapons
-            return outputList[randomGrab];
-
+            return outputList[Util.Random(0, outputList.Count - 1)];
         }
 
         public static eObjectType GetMidgardArmorType(eCharacterClass charClass, byte level)
@@ -5678,24 +5798,9 @@ namespace DOL.GS
             }
         }
 
-        public static eObjectType GetHiberniaWeapon(eCharacterClass charClass)
+        private static List<eObjectType> GetHiberniaWeaponTypesList(eCharacterClass charClass)
         {
             List<eObjectType> weaponTypes = new List<eObjectType>();
-            /*
-			 * Hibernia Weapons
-			eObjectType.Blades,
-			eObjectType.Blunt,
-			eObjectType.Piercing,
-			eObjectType.Shield,
-			eObjectType.Staff,
-			eObjectType.LargeWeapons,
-			eObjectType.CelticSpear,
-			eObjectType.Scythe,
-			eObjectType.RecurvedBow,
-			eObjectType.Instrument,
-			eObjectType.FistWraps,//Maulers
-			eObjectType.MaulerStaff,//Maulers
-			*/
             switch (charClass)
             {
                 //staff classes
@@ -5785,28 +5890,19 @@ namespace DOL.GS
                     weaponTypes.Add(eObjectType.Instrument);
                     break;
                 default:
-                    return eObjectType.Staff;
+                    weaponTypes.Add(eObjectType.Staff);
+                    break;
             }
+            return weaponTypes;
+        }
 
-            //this list nonsense is kind of weird but we need to duplicate the 
-            //items in the list to avoid apparent mid-number bias for random number gen
-
-            //clone existing list
+        public static eObjectType GetHiberniaWeapon(eCharacterClass charClass)
+        {
+            List<eObjectType> weaponTypes = GetHiberniaWeaponTypesList(charClass);
             List<eObjectType> outputList = new List<eObjectType>(weaponTypes);
-
-            //add duplicate values
             foreach (eObjectType type in weaponTypes)
-            {
                 outputList.Add(type);
-            }
-
-            //get our random value from the list
-            int randomGrab = Util.Random(0, outputList.Count - 1);
-
-
-            //return a random type from our list of valid weapons
-            return outputList[randomGrab];
-
+            return outputList[Util.Random(0, outputList.Count - 1)];
         }
 
         public static eObjectType GetHiberniaArmorType(eCharacterClass charClass, byte level)
@@ -5894,12 +5990,34 @@ namespace DOL.GS
 
         public static eInventorySlot GenerateItemType(eObjectType type)
         {
+            return GenerateItemType(type, null, false);
+        }
+
+        public static eInventorySlot GenerateItemType(eObjectType type, IReadOnlyList<eInventorySlot> preferredSlots)
+        {
+            return GenerateItemType(type, preferredSlots, false);
+        }
+
+        public static eInventorySlot GenerateItemType(eObjectType type, IReadOnlyList<eInventorySlot> preferredSlots, bool classCanDualWield)
+        {
+            int biasChance = Properties.ROG_EMPTY_SLOT_BIAS_CHANCE;
+            bool useBias = preferredSlots != null && preferredSlots.Count > 0 && Util.Chance(biasChance);
+
             if ((int)type >= (int)eObjectType._FirstArmor && (int)type <= (int)eObjectType._LastArmor)
+            {
+                if (useBias)
+                {
+                    var preferredArmor = new List<eInventorySlot>();
+                    foreach (eInventorySlot s in preferredSlots)
+                        if (IsArmorSlot((int)s)) preferredArmor.Add(s);
+                    if (preferredArmor.Count > 0)
+                        return preferredArmor[Util.Random(preferredArmor.Count - 1)];
+                }
                 return (eInventorySlot)ArmorSlots[Util.Random(0, ArmorSlots.Length - 1)];
+            }
             switch (type)
             {
                 //left or right standard
-                //tolakram - left hand usable now set based on speed
                 case eObjectType.HandToHand:
                 case eObjectType.Piercing:
                 case eObjectType.Blades:
@@ -5909,11 +6027,25 @@ namespace DOL.GS
                 case eObjectType.ThrustWeapon:
                 case eObjectType.FistWraps: //Maulers
                 case eObjectType.Flexible:
+                    if (useBias && classCanDualWield && PreferredContains(preferredSlots, Slot.LEFTHAND))
+                        return (eInventorySlot)Slot.LEFTHAND;
                     return (eInventorySlot)Slot.RIGHTHAND;
                 //left or right or twohand
                 case eObjectType.Sword:
                 case eObjectType.Axe:
                 case eObjectType.Hammer:
+                    if (useBias)
+                    {
+                        var preferredWeapon = new List<eInventorySlot>();
+                        foreach (eInventorySlot s in preferredSlots)
+                        {
+                            int id = (int)s;
+                            if (id == (int)Slot.RIGHTHAND || id == (int)Slot.TWOHAND)
+                                preferredWeapon.Add(s);
+                        }
+                        if (preferredWeapon.Count > 0)
+                            return preferredWeapon[Util.Random(preferredWeapon.Count - 1)];
+                    }
                     if (Util.Random(100) >= 50)
                         return (eInventorySlot)Slot.RIGHTHAND;
                     else
@@ -5940,6 +6072,14 @@ namespace DOL.GS
                 case eObjectType.Crossbow:
                     return (eInventorySlot)Slot.RANGED;
                 case eObjectType.Magical:
+                    if (useBias)
+                    {
+                        var preferredMagical = new List<eInventorySlot>();
+                        foreach (eInventorySlot s in preferredSlots)
+                            if (IsMagicalSlot((int)s)) preferredMagical.Add(s);
+                        if (preferredMagical.Count > 0)
+                            return preferredMagical[Util.Random(preferredMagical.Count - 1)];
+                    }
                     return (eInventorySlot)MagicalSlots[Util.Random(0, MagicalSlots.Length - 1)];
                 case eObjectType.Instrument:
                     return (eInventorySlot)Slot.RANGED;

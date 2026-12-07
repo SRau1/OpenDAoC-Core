@@ -579,7 +579,21 @@ namespace DOL.GS
                 return TryPickUpResult.Blocked;
             }
 
-            if (!GiveItemToRandomEligibleMember(eligibleMembers, item.Item, out GamePlayer eligibleMember))
+            // If this is a ROG generated for a specific player, try to give it to them first when autosplit is on.
+            GamePlayer eligibleMember = null;
+            if (item.Item?.Template is GeneratedUniqueItem rog && !string.IsNullOrEmpty(rog.PreferredLooterName))
+            {
+                foreach (GamePlayer member in eligibleMembers)
+                {
+                    if (member.Name == rog.PreferredLooterName && GiveItem(member, item.Item))
+                    {
+                        eligibleMember = member;
+                        break;
+                    }
+                }
+            }
+
+            if (eligibleMember == null && !GiveItemToRandomEligibleMember(eligibleMembers, item.Item, out eligibleMember))
                 return TryPickUpResult.Blocked;
 
             Message.SystemToOthers(source, LanguageMgr.GetTranslation(source.Client.Account.Language, "GamePlayer.PickupObject.GroupMemberPicksUp", Name, item.Item.GetName(1, false)), eChatType.CT_System);

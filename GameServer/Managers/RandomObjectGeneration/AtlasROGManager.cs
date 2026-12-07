@@ -1,4 +1,5 @@
-﻿using System;
+using System;
+using System.Collections.Generic;
 using DOL.Database;
 using DOL.GS.PacketHandler;
 using DOL.Language;
@@ -7,6 +8,101 @@ namespace DOL.GS
 {
     public static class AtlasROGManager
     {
+        /// <summary>
+        /// Equipment slots that ROG can generate items for (armor, jewelry, weapons; excludes horse).
+        /// </summary>
+        private static readonly eInventorySlot[] ROGEquipmentSlots =
+        {
+            eInventorySlot.RightHandWeapon, eInventorySlot.LeftHandWeapon, eInventorySlot.TwoHandWeapon, eInventorySlot.DistanceWeapon,
+            eInventorySlot.HeadArmor, eInventorySlot.HandsArmor, eInventorySlot.FeetArmor, eInventorySlot.Jewelry,
+            eInventorySlot.TorsoArmor, eInventorySlot.Cloak, eInventorySlot.LegsArmor, eInventorySlot.ArmsArmor,
+            eInventorySlot.Neck, eInventorySlot.Waist, eInventorySlot.LeftBracer, eInventorySlot.RightBracer,
+            eInventorySlot.LeftRing, eInventorySlot.RightRing, eInventorySlot.Mythical
+        };
+
+        /// <summary>
+        /// Returns equipment slots that are empty and have no matching item in the player's inventory or vault.
+        /// Only includes slots the character can actually equip (e.g. Wizard has no right/left/ranged, only two-hand for staff).
+        /// </summary>
+        public static List<eInventorySlot> GetNeededEquipmentSlots(GamePlayer player)
+        {
+            if (player?.Inventory == null)
+                return new List<eInventorySlot>();
+
+            var backpackAndVault = new List<DbInventoryItem>();
+            ICollection<DbInventoryItem> backpack = player.Inventory.GetItemRange(eInventorySlot.FirstBackpack, eInventorySlot.LastBackpack);
+            ICollection<DbInventoryItem> vault = player.Inventory.GetItemRange(eInventorySlot.FirstVault, eInventorySlot.LastVault);
+            if (backpack != null) backpackAndVault.AddRange(backpack);
+            if (vault != null) backpackAndVault.AddRange(vault);
+
+            HashSet<int> equippableWeaponSlots = GeneratedUniqueItem.GetEquippableWeaponSlotsForClass(player.Realm, (eCharacterClass)player.CharacterClass.ID);
+
+            var needed = new List<eInventorySlot>();
+            foreach (eInventorySlot slot in ROGEquipmentSlots)
+            {
+                if (player.Inventory.GetItem(slot) != null)
+                    continue;
+
+                int slotId = (int)slot;
+                // Only count weapon slots (10–13) if the class can actually equip that slot (e.g. Wizard only two-hand).
+                if (slotId is 10 or 11 or 12 or 13 && !equippableWeaponSlots.Contains(slotId))
+                    continue;
+
+                bool hasMatching = false;
+                foreach (DbInventoryItem item in backpackAndVault)
+                {
+                    if (item?.Template != null && item.Item_Type == slotId)
+                    {
+                        hasMatching = true;
+                        break;
+                    }
+                }
+                if (!hasMatching)
+                    needed.Add(slot);
+            }
+            return needed;
+        }
+
+        /// <summary>
+        /// Returns equipment slots where the currently equipped item has the lowest level among all equipped items.
+        /// Used to bias ROG drops toward upgrading the player's weakest slot when they have no "needed" (empty) slots.
+        /// Only includes slots the character can actually equip (same filter as GetNeededEquipmentSlots).
+        /// </summary>
+        public static List<eInventorySlot> GetSlotsWithLowestEquippedLevel(GamePlayer player)
+        {
+            if (player?.Inventory == null)
+                return new List<eInventorySlot>();
+
+            HashSet<int> equippableWeaponSlots = GeneratedUniqueItem.GetEquippableWeaponSlotsForClass(player.Realm, (eCharacterClass)player.CharacterClass.ID);
+            int minLevel = int.MaxValue;
+            var slotsByLevel = new List<(eInventorySlot slot, int level)>();
+
+            foreach (eInventorySlot slot in ROGEquipmentSlots)
+            {
+                int slotId = (int)slot;
+                if (slotId is 10 or 11 or 12 or 13 && !equippableWeaponSlots.Contains(slotId))
+                    continue;
+
+                DbInventoryItem item = player.Inventory.GetItem(slot);
+                if (item?.Template == null)
+                    continue;
+
+                int level = item.Level;
+                if (level < minLevel)
+                    minLevel = level;
+                slotsByLevel.Add((slot, level));
+            }
+
+            if (minLevel == int.MaxValue)
+                return new List<eInventorySlot>();
+
+            var result = new List<eInventorySlot>();
+            foreach (var (slot, level) in slotsByLevel)
+                if (level == minLevel)
+                    result.Add(slot);
+            return result;
+        }
+
         public static void GenerateROG(GameLiving living)
         {
             GenerateROG(living, false, (byte)(living.Level + 3));
@@ -166,18 +262,38 @@ namespace DOL.GS
 
         public static GeneratedUniqueItem GenerateMonsterLootROG(eRealm realm, eCharacterClass charClass, byte level, bool isFrontierKill)
         {
-            GeneratedUniqueItem item = null;
-            
-            if(isFrontierKill)
-                item = new GeneratedUniqueItem(realm, charClass, level, level - Util.Random(-5,10));
+            return GenerateMonsterLootROG(null, realm, charClass, level, isFrontierKill);
+        }
+
+        /// <summary>
+        /// Generates a ROG item for monster loot. When player is not null and has empty equipment slots
+        /// with no matching item in inventory or vault, the drop is biased toward those slots.
+        /// </summary>
+        public static GeneratedUniqueItem GenerateMonsterLootROG(GamePlayer player, eRealm realm, eCharacterClass charClass, byte level, bool isFrontierKill)
+        {
+            int minUtility = isFrontierKill ? level - Util.Random(-5, 10) : level - Util.Random(15, 20);
+            GeneratedUniqueItem item;
+
+            if (player != null)
+            {
+                List<eInventorySlot> preferred = GetNeededEquipmentSlots(player);
+                foreach (eInventorySlot s in GetSlotsWithLowestEquippedLevel(player))
+                    if (!preferred.Contains(s))
+                        preferred.Add(s);
+
+                if (preferred.Count > 0)
+                    item = GeneratedUniqueItem.CreateForMobLoot(realm, charClass, level, minUtility, preferred);
+                else
+                    item = new GeneratedUniqueItem(realm, charClass, level, minUtility);
+            }
             else
-                item = new GeneratedUniqueItem(realm, charClass, level, level - Util.Random(15,20));
-            
+            {
+                item = new GeneratedUniqueItem(realm, charClass, level, minUtility);
+            }
+
             item.AllowAdd = true;
             item.IsTradable = true;
-            //item.CapUtility(level);
             return item;
-            
         }
     }
 }

@@ -2520,6 +2520,9 @@ namespace DOL.GS.ServerProperties
 		[ServerProperty("atlas_rog", "rog_use_weighted_generation", "toggle weighted rolls vs. simple generation", false)]
 		public static bool ROG_USE_WEIGHTED_GENERATION;
 
+		[ServerProperty("atlas_rog", "rog_empty_slot_bias_chance", "when player has empty equipment slots with no matching item in inv/vault, chance (in %) to bias ROG drop toward those slots", 60)]
+		public static int ROG_EMPTY_SLOT_BIAS_CHANCE;
+
 		#endregion
 
 		#region CONTROLS_AUTOMATION

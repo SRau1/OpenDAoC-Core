@@ -1,4 +1,4 @@
-﻿using DOL.AI.Brain;
+using DOL.AI.Brain;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -48,11 +48,6 @@ namespace DOL.GS {
                 }
 
                 eCharacterClass classForLoot = (eCharacterClass)player.CharacterClass.ID;
-                // allow the leader to decide the loot realm
-                if (player.Group != null)
-                {
-                    player = player.Group.Leader;
-                }
 
                 // chance to get a RoG Item
                 int chance = BASE_ROG_CHANCE + ((killedcon < 0 ? killedcon + 1 : killedcon) * 3);
@@ -88,7 +83,12 @@ namespace DOL.GS {
                 //or a valid class for one of their groupmates
                 else if (player.Group != null)
                 {
-                    var MaxDropCap = Math.Round((decimal) (player.Group.MemberCount)/3);
+                    var group = player.Group;
+                    var inRangeMembers = group.GetPlayersInTheGroup().Where(p => p.GetDistance(player) <= WorldMgr.VISIBILITY_DISTANCE).ToList();
+                    if (inRangeMembers.Count == 0)
+                        inRangeMembers = group.GetPlayersInTheGroup().ToList();
+
+                    var MaxDropCap = Math.Round((decimal) (group.MemberCount)/3);
                     if (MaxDropCap < 1) MaxDropCap = 1;
                     if (MaxDropCap > 3) MaxDropCap = 3;
                     if (mob.Level > 65) MaxDropCap++; //increase drop cap beyond lvl 60
@@ -102,25 +102,27 @@ namespace DOL.GS {
 
                     int numDrops = 0;
                     //roll for an item for each player in the group
-                    foreach (var groupPlayer in player.Group.GetPlayersInTheGroup())
+                    foreach (var groupPlayer in group.GetPlayersInTheGroup())
                     {
-                        if(groupPlayer.GetDistance(player) > WorldMgr.VISIBILITY_DISTANCE)
+                        if (groupPlayer.GetDistance(player) > WorldMgr.VISIBILITY_DISTANCE)
                             continue;
                         
-                        if (Util.Chance(chance) && numDrops < MaxDropCap)
+                        if (Util.Chance(chance) && numDrops < MaxDropCap && inRangeMembers.Count > 0)
                         {
-                            classForLoot = GetRandomClassFromGroup(player.Group);
-                            var item = GenerateItemTemplate(player, classForLoot, (byte)(mob.Level + 1), killedcon);
+                            GamePlayer forMember = inRangeMembers[Util.Random(0, inRangeMembers.Count - 1)];
+                            classForLoot = (eCharacterClass)forMember.CharacterClass.ID;
+                            var item = GenerateItemTemplate(forMember, classForLoot, (byte)(mob.Level + 1), killedcon);
                             loot.AddFixed(item, 1);
                             numDrops++;
                         }
                     }
 
                     //if we're under the cap, add in the guaranteed drop
-                    if (numDrops < MaxDropCap && guaranteedDrop > 0)
+                    if (numDrops < MaxDropCap && guaranteedDrop > 0 && inRangeMembers.Count > 0)
                     {
-                        classForLoot = GetRandomClassFromGroup(player.Group);
-                        var item = GenerateItemTemplate(player, classForLoot, (byte)(mob.Level + 1), killedcon);
+                        GamePlayer forMember = inRangeMembers[Util.Random(0, inRangeMembers.Count - 1)];
+                        classForLoot = (eCharacterClass)forMember.CharacterClass.ID;
+                        var item = GenerateItemTemplate(forMember, classForLoot, (byte)(mob.Level + 1), killedcon);
                         loot.AddFixed(item, 1);
                     }
 
@@ -140,7 +142,7 @@ namespace DOL.GS {
                     DbItemTemplate item = null;
                     if (Util.Chance(chance))
                     {
-                        GeneratedUniqueItem tmp = AtlasROGManager.GenerateMonsterLootROG(player.Realm, classForLoot, (byte)(mob.Level + 1), player.CurrentZone?.IsOF ?? false);
+                        GeneratedUniqueItem tmp = AtlasROGManager.GenerateMonsterLootROG(player, player.Realm, classForLoot, (byte)(mob.Level + 1), player.CurrentZone?.IsOF ?? false);
                         item = tmp;
                         item.MaxCount = 1;
                         loot.AddFixed(item, 1);
@@ -179,11 +181,11 @@ namespace DOL.GS {
         private DbItemTemplate GenerateItemTemplate(GamePlayer player, eCharacterClass classForLoot, byte lootLevel, int killedcon)
         {
             DbItemTemplate item = null;
-                
-                
-            GeneratedUniqueItem tmp = AtlasROGManager.GenerateMonsterLootROG(player.Realm, classForLoot, lootLevel, player.CurrentZone?.IsOF ?? false);
+
+            GeneratedUniqueItem tmp = AtlasROGManager.GenerateMonsterLootROG(player, player.Realm, classForLoot, lootLevel, player.CurrentZone?.IsOF ?? false);
             tmp.GenerateItemQuality(killedcon);
-            //tmp.CapUtility(mob.Level + 1);
+            if (player != null)
+                tmp.PreferredLooterName = player.Name;
             item = tmp;
             item.MaxCount = 1;
 
