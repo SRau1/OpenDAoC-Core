@@ -284,7 +284,8 @@ namespace DOL.GS
                     eObjectType.Crossbow or
                     eObjectType.RecurvedBow or
                     eObjectType.CompositeBow;
-                int quickness = Math.Min(250, player.Quickness); //250 soft cap on quickness
+                    // removed soft cap on quickness
+                int quickness = player.Quickness;
 
                 if (bowWeapon)
                 {

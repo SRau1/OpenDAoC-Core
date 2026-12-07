@@ -4166,56 +4166,56 @@ namespace DOL.GS
         private static readonly long[] XPForLevel =
         {
             0, // xp to level 1
-            50, // xp to level 2
-            250, // xp to level 3
-            850, // xp to level 4
-            2300, // xp to level 5
-            6350, // xp to level 6
-            15950, // xp to level 7
-            37950, // xp to level 8
-            88950, // xp to level 9
-            203950, // xp to level 10
-            459950, // xp to level 11
-            839950, // xp to level 12
-            1399950, // xp to level 13
-            2199950, // xp to level 14
-            3399950, // xp to level 15
-            5199950, // xp to level 16
-            7899950, // xp to level 17
-            11799950, // xp to level 18
-            17499950, // xp to level 19
-            25899950, // xp to level 20
-            38199950, // xp to level 21
-            54699950, // xp to level 22
-            76999950, // xp to level 23
-            106999950, // xp to level 24
-            146999950, // xp to level 25
-            199999950, // xp to level 26
-            269999950, // xp to level 27
-            359999950, // xp to level 28
-            479999950, // xp to level 29
-            639999950, // xp to level 30
-            849999950, // xp to level 31
-            1119999950, // xp to level 32
-            1469999950, // xp to level 33
-            1929999950, // xp to level 34
-            2529999950, // xp to level 35
-            3319999950, // xp to level 36
-            4299999950, // xp to level 37
-            5499999950, // xp to level 38
-            6899999950, // xp to level 39
-            8599999950, // xp to level 40
-            12899999950, // xp to level 41
-            20699999950, // xp to level 42
-            29999999950, // xp to level 43
-            40799999950, // xp to level 44
-            53999999950, // xp to level 45
-            69599999950, // xp to level 46
-            88499999950, // xp to level 47
-            110999999950, // xp to level 48
-            137999999950, // xp to level 49
-            169999999950, // xp to level 50
-            999999999950, // xp to level 51
+            34, // xp to level 2
+            115, // xp to level 3
+            304, // xp to level 4
+            736, // xp to level 5
+            1708, // xp to level 6
+            6028, // xp to level 7
+            16396, // xp to level 8
+            40588, // xp to level 9
+            95884, // xp to level 10
+            220300, // xp to level 11
+            415780, // xp to level 12
+            733732, // xp to level 13
+            1241980, // xp to level 14
+            2043772, // xp to level 15
+            3295708, // xp to level 16
+            5231068, // xp to level 17
+            8202877, // xp to level 18
+            12737149, // xp to level 19
+            19618639, // xp to level 20
+            30014287, // xp to level 21
+            43948649, // xp to level 22
+            60839943, // xp to level 23
+            86497287, // xp to level 24
+            121052832, // xp to level 25
+            167399088, // xp to level 26
+            229330608, // xp to level 27
+            311818238, // xp to level 28
+            421363829, // xp to level 29
+            566460533, // xp to level 30
+            758188537, // xp to level 31
+            1010986054, // xp to level 32
+            1350724678, // xp to level 33
+            1805521202, // xp to level 34
+            2412235389, // xp to level 35
+            3219114621, // xp to level 36
+            4194757677, // xp to level 37
+            5371513219, // xp to level 38
+            6787618723, // xp to level 39
+            8488236662, // xp to level 40
+            10526668406, // xp to level 41
+            12965775844, // xp to level 42
+            15917003816, // xp to level 43
+            19478723720, // xp to level 44
+            23767708558, // xp to level 45
+            28920411022, // xp to level 46
+            35099483454, // xp to level 47
+            42570946944, // xp to level 48
+            51536702768, // xp to level 49
+            62381223257, // xp to level 50
+            99999999999, // xp to level 51
         };
 
         /// <summary>
@@ -4343,11 +4343,20 @@ namespace DOL.GS
             }
 
             long baseXp = arguments.ExpBase;
+            long displayCampBonus = arguments.ExpCampBonus;
+            long displayGroupBonus = arguments.ExpGroupBonus;
+            long displayGuildBonus = arguments.ExpGuildBonus;
+            long displayBafBonus = arguments.ExpBafBonus;
+            long displayOutpostBonus = arguments.ExpOutpostBonus;
 
             if (arguments.AllowMultiply)
             {
-                // Recalculate base experience.
                 expTotal -= baseXp;
+                long bonusXp = expTotal;
+
+                double xpRate = CurrentRegion.IsRvR || CurrentZone.IsRvR
+                    ? Properties.RvR_XP_RATE
+                    : Properties.XP_RATE;
 
                 if (Properties.ENABLE_ZONE_BONUSES)
                 {
@@ -4355,23 +4364,27 @@ namespace DOL.GS
 
                     if (zoneBonus > 0)
                     {
-                        zoneBonus = (long) (zoneBonus * Properties.XP_RATE);
+                        zoneBonus = (long) (zoneBonus * xpRate);
                         Out.SendMessage(ZoneBonus.GetBonusMessage(this, (int) zoneBonus, ZoneBonusType.Xp), eChatType.CT_Important, eChatLoc.CL_SystemWindow);
                         GainExperience(new(zoneBonus, 0, 0, 0, 0, 0, false, false, eXPSource.Other), false);
                     }
                 }
 
-                if (CurrentRegion.IsRvR || CurrentZone.IsRvR)
-                    baseXp = (long) (baseXp * Properties.RvR_XP_RATE);
-                else
-                    baseXp = (long) (baseXp * Properties.XP_RATE);
+                baseXp = (long) (baseXp * xpRate);
+                bonusXp = (long) (bonusXp * xpRate);
 
                 long xpBonus = GetModified(eProperty.XpPoints);
 
                 if (xpBonus != 0)
                     baseXp += baseXp * xpBonus / 100;
 
-                expTotal += baseXp;
+                expTotal = baseXp + bonusXp;
+
+                displayCampBonus = (long) (arguments.ExpCampBonus * xpRate);
+                displayGroupBonus = (long) (arguments.ExpGroupBonus * xpRate);
+                displayGuildBonus = (long) (arguments.ExpGuildBonus * xpRate);
+                displayBafBonus = (long) (arguments.ExpBafBonus * xpRate);
+                displayOutpostBonus = (long) (arguments.ExpOutpostBonus * xpRate);
             }
 
             // Get Champion Experience too
@@ -4399,20 +4412,20 @@ namespace DOL.GS
                 string expBafBonusStr = string.Empty;
                 string expOutpostBonusStr = string.Empty;
 
-                if (arguments.ExpCampBonus > 0)
-                    expCampBonusStr = LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.GainExperience.CampBonus", arguments.ExpCampBonus.ToString("N0", format)) + " ";
+                if (displayCampBonus > 0)
+                    expCampBonusStr = LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.GainExperience.CampBonus", displayCampBonus.ToString("N0", format)) + " ";
 
-                if (arguments.ExpGroupBonus > 0)
-                    expGroupBonusStr = LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.GainExperience.GroupBonus", arguments.ExpGroupBonus.ToString("N0", format)) + " ";
+                if (displayGroupBonus > 0)
+                    expGroupBonusStr = LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.GainExperience.GroupBonus", displayGroupBonus.ToString("N0", format)) + " ";
 
-                if (arguments.ExpGuildBonus > 0)
-                    expGuildBonusStr = "("+ arguments.ExpGuildBonus.ToString("N0", format) + " guild bonus) ";
+                if (displayGuildBonus > 0)
+                    expGuildBonusStr = "("+ displayGuildBonus.ToString("N0", format) + " guild bonus) ";
 
-                if (arguments.ExpBafBonus > 0)
-                    expBafBonusStr = "("+ arguments.ExpBafBonus.ToString("N0", format) + " baf bonus) ";
+                if (displayBafBonus > 0)
+                    expBafBonusStr = "("+ displayBafBonus.ToString("N0", format) + " baf bonus) ";
 
-                if (arguments.ExpOutpostBonus > 0)
-                    expOutpostBonusStr = LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.GainExperience.OutpostBonus", arguments.ExpOutpostBonus.ToString("N0", format)) + " ";
+                if (displayOutpostBonus > 0)
+                    expOutpostBonusStr = LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.GainExperience.OutpostBonus", displayOutpostBonus.ToString("N0", format)) + " ";
 
                 string message = LanguageMgr.GetTranslation(Client.Account.Language, "GamePlayer.GainExperience.YouGet", totalExpStr) + " " + expCampBonusStr + expGroupBonusStr + expGuildBonusStr + expBafBonusStr + expOutpostBonusStr;
                 Out.SendMessage(message, eChatType.CT_Important, eChatLoc.CL_SystemWindow);

@@ -2,28 +2,42 @@
   "version": "2.0.0",
   "tasks": [
       {
-          "label": "build",
-          "command": "dotnet",
-          "type": "process",
-          "args": [
-              "build",
-              "${workspaceFolder}/Net5/DOLdotnetLinux.sln",
-              "/property:GenerateFullPaths=true",
-              "/consoleloggerparameters:NoSummary"
-          ],
-          "problemMatcher": "$msCompile"
-      },
+        "label": "build",
+        "command": "dotnet",
+        "type": "process",
+        "args": [
+            "build",
+            "${workspaceFolder}/DOLLinux.sln",
+            "-c",
+            "Debug",
+            "/property:GenerateFullPaths=true",
+            "/consoleloggerparameters:NoSummary;ForceNoAlign"
+        ],
+        "problemMatcher": "$msCompile"
+    },
       {
-          "label": "publish",
-          "command": "dotnet",
-          "type": "process",
-          "args": [
-              "publish",
-              "${workspaceFolder}/Net5/DOLdotnetLinux.sln",
-              "/property:GenerateFullPaths=true",
-              "/consoleloggerparameters:NoSummary"
-          ],
-          "problemMatcher": "$msCompile"
-      }
+        "label": "publish",
+        "command": "dotnet",
+        "type": "process",
+        "args": [
+            "publish",
+            "${workspaceFolder}/DOLLinux.sln",
+            "-c",
+            "Release",
+            "/property:GenerateFullPaths=true",
+            "/consoleloggerparameters:NoSummary;ForceNoAlign"
+        ],
+        "problemMatcher": "$msCompile"
+    },
+    {
+        "label": "watch",
+        "command": "dotnet",
+        "type": "process",
+        "args": [
+            "watch",
+            "run"
+        ],
+        "problemMatcher": "$msCompile"
+    }
   ]
 }

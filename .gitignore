@@ -383,11 +383,8 @@ MigrationBackup/
 FodyWeavers.xsd
 
 # VS Code files for those working on multiple tools
-.vscode/*
-!.vscode/settings.json
-!.vscode/tasks.json
-!.vscode/launch.json
-!.vscode/extensions.json
+# Ignore all .vscode files (local development settings)
+.vscode/
 *.code-workspace
 
 # Local History for Visual Studio Code
@@ -485,3 +482,10 @@ $RECYCLE.BIN/
 
 # OpenDAoC
 /Pathing/Detour/Build
+
+# SQL scripts and database dumps
+sql/
+dumps/
+
+# Build output directory
+build/

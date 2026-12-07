@@ -173,6 +173,10 @@ namespace DOL.GS.PacketHandler.Client.v168
 
             static void SendHouseRentRemindersToPlayer(GamePlayer player)
             {
+                // Rent is disabled, so don't send any reminders.
+                if (ServerProperties.Properties.RENT_DUE_DAYS <= 0)
+                    return;
+
                 House house = HouseMgr.GetHouseByPlayer(player);
 
                 if (house != null)

@@ -498,6 +498,7 @@ namespace DOL.GS
                 {
                     playerUpdate |= PlayerUpdate.Stats;
                     playerUpdate |= PlayerUpdate.Encumbrance;
+                    playerUpdate |= PlayerUpdate.WeaponArmor;
                     break;
                 }
                 case eEffect.StrengthConBuff:
@@ -506,22 +507,34 @@ namespace DOL.GS
                     playerUpdate |= PlayerUpdate.Status;
                     playerUpdate |= PlayerUpdate.Stats;
                     playerUpdate |= PlayerUpdate.Encumbrance;
+                    playerUpdate |= PlayerUpdate.WeaponArmor;
                     break;
                 }
                 case eEffect.ConstitutionBuff:
                 case eEffect.ConstitutionDebuff:
-                case eEffect.WsConDebuff:
                 {
                     playerUpdate |= PlayerUpdate.Status;
                     playerUpdate |= PlayerUpdate.Stats;
                     break;
                 }
+                case eEffect.WsConDebuff:
+                {
+                    playerUpdate |= PlayerUpdate.Status;
+                    playerUpdate |= PlayerUpdate.Stats;
+                    playerUpdate |= PlayerUpdate.WeaponArmor;
+                    break;
+                }
                 case eEffect.DexterityBuff:
                 case eEffect.DexterityDebuff:
-                case eEffect.QuicknessBuff:
-                case eEffect.QuicknessDebuff:
                 case eEffect.DexQuickBuff:
                 case eEffect.DexQuiDebuff:
+                {
+                    playerUpdate |= PlayerUpdate.Stats;
+                    playerUpdate |= PlayerUpdate.WeaponArmor;
+                    break;
+                }
+                case eEffect.QuicknessBuff:
+                case eEffect.QuicknessDebuff:
                 case eEffect.AcuityBuff:
                 case eEffect.AcuityDebuff:
                 {
