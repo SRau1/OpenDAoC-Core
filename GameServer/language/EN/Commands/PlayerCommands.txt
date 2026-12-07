@@ -81,6 +81,14 @@ Scripts.Players.Assist.YouAssist:				You assist {0}.
 Scripts.Players.Autoloot.Off:				Your autoloot is off. You will no longer attempt to automatically loot anything that drops in your area.
 Scripts.Players.Autoloot.On:				Your autoloot is on. You will now attempt to automatically loot anything that drops in your area.
 
+## /autosort
+Scripts.Players.Autosort.Success:			Your items have been sorted.
+Scripts.Players.Autosort.NothingToSort:		There is nothing to sort in that container.
+Scripts.Players.Autosort.NoHouseVault:		You must have a housing vault open to sort it.
+Scripts.Players.Autosort.NoAccountVault:	You must have an account vault page open to sort it.
+Scripts.Players.Autosort.NoPermission:		You do not have permission to sort that vault.
+Scripts.Players.Autosort.Dead:				You cannot sort your inventory while dead.
+
 ## /autosplit
 Scripts.Players.Autosplit.Coins:			The leader switched 
 Scripts.Players.Autosplit.InGroup:			You must be in a group to use this command.
